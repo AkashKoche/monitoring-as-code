@@ -20,6 +20,9 @@ services:
       - "9090:9090"
     networks:
       - monitoring
+    depends_on:
+      - node-exporter
+      - cadvisor
 
   node-exporter:
     image: prom/node-exporter:latest
@@ -44,6 +47,9 @@ services:
     image: gcr.io/cadvisor/cadvisor:latest
     container_name: cadvisor
     restart: unless-stopped
+    privileged: true
+    devices:
+      - /dev/kmsg
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
@@ -71,6 +77,8 @@ services:
       - "3000:3000"
     networks:
       - monitoring
+    depends_on:
+      - prometheus
 
 networks:
   monitoring:

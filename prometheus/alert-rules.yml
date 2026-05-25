@@ -20,27 +20,37 @@ groups:
           description: "Memory usage is above 85% for 5 minutes"
 
       - alert: LowDiskSpace
-        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 < 10
+        expr: |
+          (
+          node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"}
+          /
+          node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}
+          ) * 100 < 10
         for: 10m
         labels:
           severity: critical
         annotations:
           summary: "Low disk space on {{ $labels.instance }}"
-          description: "Disk space is less than 10% on root partition"
+          description: "Disk usage above 90%"
 
   - name: container_alerts
     rules:
       - alert: ContainerRestarted
-        expr: time() - container_start_time_seconds > 60
+        expr: changes(container_start_time_seconds[5m]) > 0
         for: 0m
         labels:
           severity: info
         annotations:
           summary: "Container {{ $labels.name }} restarted"
-          description: "Container has restarted recently"
+          description: "Container has restarted within last 5 minutes"
 
       - alert: ContainerHighMemory
-        expr: (container_memory_working_set_bytes / container_spec_memory_limit_bytes) * 100 > 90
+        expr: |
+          (
+          container_memory_working_set_bytes{container!=""}
+          /
+          (container_spec_memory_limit_bytes{container!=""} > 0)
+          ) * 100 > 90
         for: 5m
         labels:
           severity: warning
